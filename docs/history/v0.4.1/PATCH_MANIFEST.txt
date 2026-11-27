@@ -1,0 +1,40 @@
+God's Eye v0.4.1 security & quality overlay
+Apply files from ZIP directly to current project root; read PATCH_INSTALL.md and back up DB first.
+Never overwrite .env, database volumes, runtime auth state or recordings.
+
+Changed/new files:
+  .gitignore
+  CHANGELOG.md
+  MAC_ACCEPTANCE.md
+  PATCH_INSTALL.md
+  PATCH_MANIFEST.txt
+  QA_REPORT.md
+  README.md
+  SECURITY.md
+  TEST_REPORT.md
+  backend/alembic/versions/0004_access_revocation.py
+  backend/app/auth_state.py
+  backend/app/camera_connect.py
+  backend/app/config.py
+  backend/app/main.py
+  backend/app/media_tickets.py
+  backend/app/models.py
+  backend/app/security.py
+  backend/app/streaming.py
+  backend/tests/test_hardened.py
+  backend/tests/test_remediation.py
+  docker-compose.yml
+  docs/DATABASE.md
+  frontend/package-lock.json
+  frontend/package.json
+  frontend/src/App.tsx
+  frontend/src/WhepPlayer.tsx
+  frontend/src/types.ts
+  runtime/.gitkeep
+  scripts/auth-state-check.py
+  security/media_auth.py
+  security/policy.py
+  security/tickets.py
+
+Removed files (for reference; no automatic deletion):
+

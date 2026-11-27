@@ -1,0 +1,33 @@
+# God's Eye v0.4 SECURITY BASELINE: all API and browser reads authenticated.
+# LEGACY LIMITATION: ezyLiv+ short-URL RTMP mode cannot supply credentials in this pilot.
+logLevel: warn
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtmp: true
+rtmpAddress: :1935
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts: [127.0.0.1]
+webrtcAllowOrigins: [http://127.0.0.1:5173, http://localhost:5173, http://127.0.0.1:4173]
+api: true
+apiAddress: :9997
+authMethod: http
+authHTTPAddress: http://media_auth:3001/auth
+authHTTPExclude: []
+hls: false
+srt: false
+moq: false
+playback: false
+pathDefaults:
+  record: false
+paths:
+  demo-entrance:
+    source: publisher
+  demo-loading:
+    source: publisher
+  x:
+    source: publisher
+  y:
+    source: publisher

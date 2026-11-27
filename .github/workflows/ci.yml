@@ -1,0 +1,62 @@
+name: God's Eye - Foundation CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    name: Backend, security regression, SQLite migration
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: sqlite+pysqlite:///./ci-migration.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run backend regressions
+        run: python -m pytest -q
+      - name: Run clean database migrations and workspace bootstrap
+        run: |
+          alembic upgrade head
+          python -m app.bootstrap
+          alembic current
+      - name: Compile backend source
+        run: python -m compileall -q app
+  frontend:
+    name: Frontend TypeScript and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+  hygiene:
+    name: Secrets and repo hygiene (baseline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no local secrets, recordings or databases are committed
+        run: |
+          set -eu
+          test ! -e .env
+          test ! -e frontend/node_modules
+          test ! -e backend/.venv
+          if git ls-files | grep -E '(^|/)(\.env|\.venv|node_modules|runtime/auth-state\.json)(/|$)|\.(pem|p12|pfx|sqlite|db|mp4|mkv)$'; then
+            echo 'Disallowed files are tracked'; exit 1
+          fi

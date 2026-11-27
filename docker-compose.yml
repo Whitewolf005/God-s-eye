@@ -1,0 +1,51 @@
+# Local-only baseline. RTMP camera port must be bound to the Mac LAN IP intentionally.
+# Never expose WebRTC, API, PostgreSQL, auth sidecar or RTSP on the LAN.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-facility_monitoring}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  media_auth:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    read_only: true
+    command: ["python", "-B", "/app/media_auth.py"]
+    volumes:
+      - ./security:/app:ro
+      - ./runtime:/auth_state:ro
+    environment:
+      MEDIA_API_SECRET: ${MEDIA_API_SECRET:?Set MEDIA_API_SECRET}
+      PLAYBACK_SIGNING_KEY: ${PLAYBACK_SIGNING_KEY:?Set PLAYBACK_SIGNING_KEY}
+      AUTH_STATE_PATH: /auth_state/auth-state.json
+      ALLOW_LEGACY_RTMP_PUBLISH: ${ALLOW_LEGACY_RTMP_PUBLISH:-false}
+      RTMP_ALLOWED_PATHS: ${RTMP_ALLOWED_PATHS:-x,y}
+    # Do not publish sidecar port. Its HTTP endpoint is reachable only inside Compose.
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.4
+    restart: unless-stopped
+    depends_on:
+      - media_auth
+    volumes:
+      - ./infrastructure/mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "127.0.0.1:8554:8554/tcp"
+      - "127.0.0.1:8889:8889/tcp"
+      - "127.0.0.1:8189:8189/udp"
+      - "127.0.0.1:9997:9997/tcp"
+      # Optional, only when testing your real RTMP camera; do not bind 0.0.0.0.
+      # If set, must be a private LAN IPv4 address assigned to this Mac.
+      - "${RTMP_BIND_ADDRESS:-127.0.0.1}:1935:1935/tcp"
+volumes:
+  postgres_data:
